@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>InTax AI | Automated Indian Income Tax &amp; GST Assistant (Demo)</title>
+  <meta name="description" content="Frontend-only demo of InTax AI (intax.conectout.com) — Automated Indian Income Tax & GST filing powered by AI. Test the simulator, Form 16 scanner, and AI chat locally." />
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Subtle dot typing animation */
+    @keyframes bounceDot {
+      0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+      40% { transform: scale(1); opacity: 1; }
+    }
+    .typing-dot {
+      animation: bounceDot 1.3s infinite ease-in-out both;
+    }
+    .typing-dot:nth-child(2) { animation-delay: 0.16s; }
+    .typing-dot:nth-child(3) { animation-delay: 0.32s; }
+
+    /* Custom scrollbar for chat window */
+    .chat-scroll::-webkit-scrollbar { width: 6px; }
+    .chat-scroll::-webkit-scrollbar-track { background: transparent; }
+    .chat-scroll::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+
+    /* Scan line animation for Form 16 simulator */
+    @keyframes scanProgress {
+      0% { width: 0%; }
+      100% { width: 100%; }
+    }
+    .scan-bar-animate {
+      animation: scanProgress 1.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden transform transition-all duration-300 translate-y-4 opacity-0">
+    <div class="flex items-center gap-3 bg-slate-900 border border-emerald-500/40 text-white px-4 py-3 rounded-xl shadow-2xl max-w-sm">
+      <div class="w-7 h-7 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center flex-shrink-0">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
+        </svg>
+      </div>
+      <div>
+        <p id="toast-title" class="text-xs font-bold text-white">Action Complete</p>
+        <p id="toast-msg" class="text-[11px] text-slate-300">Demo updated locally in your browser.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 1. Sticky Top Navigation Bar -->
+  <header class="sticky top-0 z-40 bg-slate-950/85 backdrop-blur-lg border-b border-slate-800/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16">
+        <!-- Brand + Demo Badge -->
+        <div class="flex items-center gap-3">
+          <a href="#" class="flex items-center gap-2.5 group">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-emerald-500 flex items-center justify-center shadow-lg shadow-indigo-500/20">
+              <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+              </svg>
+            </div>
+            <div class="leading-none">
+              <span class="text-lg font-extrabold tracking-tight text-white">InTax <span class="text-emerald-400">AI</span></span>
+              <span class="block text-[10px] text-slate-400 font-medium">intax.conectout.com</span>
+            </div>
+          </a>
+          <span class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-500/10 text-amber-300 border border-amber-500/30">
+            <span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
+            Demo Mode (Frontend Only)
+          </span>
+        </div>
+
+        <!-- Desktop Links -->
+        <nav class="hidden md:flex items-center gap-6 text-sm font-medium text-slate-300">
+          <a href="#features" class="hover:text-emerald-400 transition">Features</a>
+          <a href="#simulator" class="hover:text-emerald-400 transition">Tax Simulator</a>
+          <a href="#ai-assistant" class="hover:text-emerald-400 transition">AI Assistant</a>
+          <a href="#roadmap" class="hover:text-emerald-400 transition">Filing Preview</a>
+        </nav>
+
+        <!-- CTA + Mobile Toggle -->
+        <div class="flex items-center gap-2.5">
+          <a href="#ai-assistant" class="hidden sm:inline-flex items-center justify-center px-4 py-2 text-xs font-bold text-slate-950 bg-emerald-400 hover:bg-emerald-300 rounded-lg shadow-sm transition">
+            Try AI Demo
+          </a>
+          <button id="mobile-menu-btn" aria-label="Open menu" class="md:hidden p-2 rounded-lg text-slate-300 hover:bg-slate-800 transition">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile Menu -->
+      <div id="mobile-menu" class="hidden md:hidden pb-4 pt-2 border-t border-slate-800 space-y-1">
+        <div class="px-3 pb-2">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-500/10 text-amber-300 border border-amber-500/30">
+            <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+            Demo Mode (Frontend Only)
+          </span>
+        </div>
+        <a href="#features" class="block px-3 py-2 rounded-lg text-sm text-slate-200 hover:bg-slate-800">Features</a>
+        <a href="#simulator" class="block px-3 py-2 rounded-lg text-sm text-slate-200 hover:bg-slate-800">Tax Simulator</a>
+        <a href="#ai-assistant" class="block px-3 py-2 rounded-lg text-sm text-slate-200 hover:bg-slate-800">AI Assistant</a>
+        <a href="#roadmap" class="block px-3 py-2 rounded-lg text-sm text-slate-200 hover:bg-slate-800">Filing Preview</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- 2. Hero Section -->
+  <section class="relative overflow-hidden pt-14 pb-20 lg:pt-20 lg:pb-24 border-b border-slate-800/80">
+    <!-- Decorative gradient glow -->
+    <div class="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-[720px] h-[360px] bg-gradient-to-r from-indigo-600/20 via-emerald-500/15 to-indigo-600/20 blur-3xl rounded-full"></div>
+
+    <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+      <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-900 border border-slate-700 text-xs font-medium text-slate-300 mb-6">
+        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+        Live Preview on <span class="text-white font-semibold">intax.conectout.com</span> • Zero Backend Required
+      </div>
+
+      <h1 class="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white max-w-4xl mx-auto leading-[1.12]">
+        Automated <span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 via-sky-400 to-emerald-400">Indian Income Tax &amp; GST</span> Filing Powered by AI
+      </h1>
+
+      <p class="mt-5 text-base sm:text-lg text-slate-400 max-w-2xl mx-auto leading-relaxed">
+        Preview the next generation of effortless ITR filing, Form 16 scanning, and Old vs. New Regime optimization.
+        <span class="text-slate-200 font-medium">This demo runs 100% locally in your browser</span> while our live AI backend is being prepared.
+      </p>
+
+      <div class="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3.5">
+        <a href="#simulator" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-bold text-sm shadow-lg shadow-emerald-500/20 transition">
+          Launch Tax Simulator
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+          </svg>
+        </a>
+        <a href="#ai-assistant" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white border border-slate-700 font-semibold text-sm transition">
+          <svg class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+          </svg>
+          Try Dummy AI Chat
+        </a>
+      </div>
+
+      <!-- Features Highlights Strip -->
+      <div id="features" class="mt-16 grid grid-cols-1 md:grid-cols-3 gap-5 text-left">
+        <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-6 hover:border-indigo-500/40 transition">
+          <div class="w-10 h-10 rounded-xl bg-indigo-500/15 text-indigo-400 flex items-center justify-center mb-4">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+          </div>
+          <h3 class="text-base font-bold text-white mb-1">Smart Form 16 Extraction</h3>
+          <p class="text-xs sm:text-sm text-slate-400 leading-relaxed">Drop a PDF/image below to simulate instant AI extraction of Gross Salary, TDS, and 80C deductions directly into the estimator.</p>
+        </div>
+
+        <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-6 hover:border-emerald-500/40 transition">
+          <div class="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center mb-4">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+            </svg>
+          </div>
+          <h3 class="text-base font-bold text-white mb-1">Instant Regime Optimizer</h3>
+          <p class="text-xs sm:text-sm text-slate-400 leading-relaxed">Compare Old vs. New Tax Regime (FY 2025-26 / AY 2026-27 style) in real time and see which regime maximizes your take-home refund.</p>
+        </div>
+
+        <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-6 hover:border-sky-500/40 transition">
+          <div class="w-10 h-10 rounded-xl bg-sky-500/15 text-sky-400 flex items-center justify-center mb-4">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+            </svg>
+          </div>
+          <h3 class="text-base font-bold text-white mb-1">Local AI Tax Chat</h3>
+          <p class="text-xs sm:text-sm text-slate-400 leading-relaxed">Test instant answers on 80C deductions, GST late fees, and ITR filing steps via our local JS keyword engine—no server needed.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 & 4. Interactive Workspace: Simulated Form 16 Upload + Tax Estimator -->
+  <section id="simulator" class="py-16 lg:py-20 bg-slate-950 border-b border-slate-800/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">Interactive Demo Suite</span>
+          <h2 class="mt-1.5 text-2xl sm:text-3xl font-extrabold text-white tracking-tight">Form 16 Scanner &amp; Tax Regime Simulator</h2>
+          <p class="mt-1.5 text-sm text-slate-400">Upload any file (or click the sample button) to watch mock OCR extraction auto-fill the FY 2025-26 / AY 2026-27 estimator.</p>
+        </div>
+        <button id="demo-reset-btn" class="self-start md:self-auto px-4 py-2 text-xs font-semibold text-slate-300 bg-slate-900 hover:bg-slate-800 border border-slate-700 rounded-lg transition">
+          Reset Default Values
+        </button>
+      </div>
+
+      <!-- Simulated Form 16 Drag-and-Drop Widget -->
+      <div class="mb-8 bg-slate-900/70 border border-slate-800 rounded-2xl p-5 sm:p-6">
+        <div id="drop-zone" class="relative border-2 border-dashed border-slate-700 hover:border-emerald-400/70 rounded-xl p-6 sm:p-8 text-center transition cursor-pointer bg-slate-950/60">
+          <input id="file-input" type="file" accept=".pdf,image/*" class="hidden" />
+          <div class="flex flex-col sm:flex-row items-center justify-center gap-5">
+            <div class="w-12 h-12 rounded-2xl bg-indigo-500/15 text-indigo-400 flex items-center justify-center flex-shrink-0">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+              </svg>
+            </div>
+            <div class="text-center sm:text-left">
+              <p class="text-sm font-bold text-white">Drop Form 16 (PDF / Image) here to simulate AI scan</p>
+              <p class="text-xs text-slate-400 mt-0.5">Files are <span class="text-emerald-400 font-medium">never uploaded</span> — scanning is 100% simulated in your browser.</p>
+            </div>
+            <button id="sample-scan-btn" type="button" class="sm:ml-auto px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-lg shadow-indigo-500/20 transition whitespace-nowrap">
+              Use Sample Form 16
+            </button>
+          </div>
+
+          <!-- Scan Progress Bar -->
+          <div id="scan-status" class="hidden mt-5 pt-5 border-t border-slate-800">
+            <div class="flex items-center justify-between text-xs mb-2">
+              <span id="scan-label" class="font-semibold text-indigo-300 flex items-center gap-2">
+                <svg class="w-3.5 h-3.5 animate-spin" fill="none" viewBox="0 0 24 24">
+                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"></path>
+                </svg>
+                Scanning Form 16 fields...
+              </span>
+              <span id="scan-pct" class="font-mono text-emerald-400 font-bold">0%</span>
+            </div>
+            <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+              <div id="scan-bar" class="h-full bg-gradient-to-r from-indigo-500 via-sky-400 to-emerald-400 rounded-full w-0"></div>
+            </div>
+          </div>
+
+          <!-- Mock Extracted Preview Badge -->
+          <div id="extracted-summary" class="hidden mt-4 flex flex-wrap items-center justify-center sm:justify-start gap-2.5 text-xs">
+            <span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-semibold">✓ Extracted Mock Data Applied:</span>
+            <span class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200">Gross Salary: <strong class="text-white">₹18,50,000</strong></span>
+            <span class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200">80C / 80D / HRA: <strong class="text-white">₹2,75,000</strong></span>
+            <span class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200">TDS Paid: <strong class="text-emerald-400">₹1,95,000</strong></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Old vs New Tax Estimator Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Sliders / Inputs -->
+        <div class="lg:col-span-5 bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-6">
+          <div>
+            <div class="flex justify-between items-center mb-2">
+              <label for="gross-salary" class="text-sm font-semibold text-white">Gross Annual Salary (₹)</label>
+              <span id="salary-badge" class="text-sm font-bold text-emerald-400 font-mono">₹14,00,000</span>
+            </div>
+            <input id="gross-salary" type="number" min="0" step="25000" value="1400000" class="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white font-semibold focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400 outline-none transition" />
+            <input id="salary-slider" type="range" min="300000" max="5000000" step="25000" value="1400000" class="w-full mt-3 accent-emerald-400 cursor-pointer" />
+            <div class="flex justify-between text-[11px] text-slate-500 mt-1">
+              <span>₹3L</span><span>₹25L</span><span>₹50L</span>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex justify-between items-center mb-2">
+              <label for="deductions" class="text-sm font-semibold text-white">Deductions (80C / 80D / HRA)</label>
+              <span id="deductions-badge" class="text-sm font-bold text-indigo-400 font-mono">₹2,00,000</span>
+            </div>
+            <input id="deductions" type="number" min="0" step="10000" value="200000" class="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white font-semibold focus:border-indigo-400 focus:ring-1 focus:ring-indigo-400 outline-none transition" />
+            <input id="deductions-slider" type="range" min="0" max="800000" step="10000" value="200000" class="w-full mt-3 accent-indigo-400 cursor-pointer" />
+            <div class="flex justify-between text-[11px] text-slate-500 mt-1">
+              <span>₹0</span><span>₹4L</span><span>₹8L</span>
+            </div>
+          </div>
+
+          <div class="pt-4 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
+            <span>Mock TDS Already Paid (from Form 16):</span>
+            <span id="tds-display" class="font-mono font-bold text-slate-200">₹0</span>
+          </div>
+          <p class="text-[11px] text-slate-500 leading-relaxed">
+            *Standard Deduction applied automatically (₹75,000 New Regime, ₹50,000 Old Regime) + 4% Health &amp; Education Cess. FY 2025-26 / AY 2026-27 demo formula.
+          </p>
+        </div>
+
+        <!-- Comparison Card -->
+        <div class="lg:col-span-7 bg-gradient-to-br from-slate-900 to-slate-900/90 border border-slate-800 rounded-2xl p-6 sm:p-7 shadow-2xl">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+            <div>
+              <p class="text-[11px] uppercase tracking-wider font-bold text-slate-400">AI Recommendation</p>
+              <h3 id="rec-heading" class="text-xl sm:text-2xl font-extrabold text-emerald-400 mt-0.5">New Regime Recommended</h3>
+            </div>
+            <div class="px-3.5 py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-sm font-bold">
+              Est. Savings: <span id="savings-val" class="font-mono">₹0</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+            <!-- New Regime -->
+            <div id="new-card" class="rounded-xl p-5 bg-slate-950/80 border-2 border-emerald-500 transition">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-sm font-bold text-white">New Regime</span>
+                <span id="new-pill" class="text-[10px] uppercase font-extrabold px-2 py-0.5 rounded-full bg-emerald-400 text-slate-950">Best</span>
+              </div>
+              <p id="new-tax" class="text-3xl font-extrabold text-white font-mono">₹0</p>
+              <p class="text-xs text-slate-400 mt-1.5">Taxable: <span id="new-taxable" class="text-slate-200 font-mono">₹0</span></p>
+            </div>
+
+            <!-- Old Regime -->
+            <div id="old-card" class="rounded-xl p-5 bg-slate-950/80 border-2 border-slate-800 transition">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-sm font-bold text-white">Old Regime</span>
+                <span id="old-pill" class="hidden text-[10px] uppercase font-extrabold px-2 py-0.5 rounded-full bg-emerald-400 text-slate-950">Best</span>
+              </div>
+              <p id="old-tax" class="text-3xl font-extrabold text-white font-mono">₹0</p>
+              <p class="text-xs text-slate-400 mt-1.5">Taxable: <span id="old-taxable" class="text-slate-200 font-mono">₹0</span></p>
+            </div>
+          </div>
+
+          <!-- Progress Bars -->
+          <div class="space-y-4 mb-5">
+            <div>
+              <div class="flex justify-between text-xs text-slate-300 mb-1.5">
+                <span>New Regime Effective Rate</span>
+                <span id="new-rate" class="font-mono font-semibold text-emerald-400">0.0%</span>
+              </div>
+              <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+                <div id="new-bar" class="h-full bg-gradient-to-r from-emerald-500 to-teal-300 rounded-full transition-all duration-300" style="width: 30%"></div>
+              </div>
+            </div>
+            <div>
+              <div class="flex justify-between text-xs text-slate-300 mb-1.5">
+                <span>Old Regime Effective Rate</span>
+                <span id="old-rate" class="font-mono font-semibold text-indigo-400">0.0%</span>
+              </div>
+              <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+                <div id="old-bar" class="h-full bg-gradient-to-r from-indigo-500 to-sky-400 rounded-full transition-all duration-300" style="width: 55%"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Refund / Payable Preview (shown after Form 16 scan or when TDS > 0) -->
+          <div id="refund-banner" class="hidden rounded-xl px-4 py-3 bg-indigo-500/10 border border-indigo-500/30 flex items-center justify-between text-xs">
+            <span class="text-indigo-200 font-medium">Estimated Refund / Tax Payable (vs TDS):</span>
+            <span id="refund-val" class="font-mono font-bold text-sm text-emerald-400">₹0</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. Interactive Dummy AI Chat / Assistant Panel -->
+  <section id="ai-assistant" class="py-16 lg:py-20 bg-slate-900/40 border-b border-slate-800/80">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="text-center max-w-2xl mx-auto mb-10">
+        <span class="text-xs font-bold uppercase tracking-wider text-indigo-400">Mock AI Engine</span>
+        <h2 class="mt-1.5 text-2xl sm:text-3xl font-extrabold text-white tracking-tight">InTax AI Assistant (Interactive Demo)</h2>
+        <p class="mt-2 text-sm text-slate-400">Ask about Indian income tax or GST rules. Responses are simulated locally in your browser using keyword matching while our live LLM backend is being built.</p>
+      </div>
+
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden flex flex-col">
+        <!-- Chat Header -->
+        <div class="px-5 py-3.5 bg-slate-950/90 border-b border-slate-800 flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="relative w-8 h-8 rounded-full bg-gradient-to-br from-indigo-500 to-emerald-500 flex items-center justify-center text-xs font-extrabold text-white">
+              AI
+              <span class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-slate-950"></span>
+            </div>
+            <div>
+              <p class="text-sm font-bold text-white leading-tight">InTax AI Copilot</p>
+              <p class="text-[11px] text-emerald-400">Local Demo Mode • Instant Replies</p>
+            </div>
+          </div>
+          <button id="clear-chat-btn" class="text-xs text-slate-400 hover:text-white px-2.5 py-1 rounded-lg hover:bg-slate-800 transition">
+            Clear Chat
+          </button>
+        </div>
+
+        <!-- Chat Messages Area -->
+        <div id="chat-messages" class="chat-scroll h-80 sm:h-96 overflow-y-auto p-5 space-y-4 bg-slate-950/40">
+          <!-- Initial Bot Greeting -->
+          <div class="flex items-start gap-3 max-w-[88%]">
+            <div class="w-7 h-7 rounded-full bg-indigo-600/30 border border-indigo-500/40 text-indigo-300 flex items-center justify-center text-[11px] font-bold flex-shrink-0">AI</div>
+            <div class="bg-slate-800/90 border border-slate-700/80 text-slate-100 rounded-2xl rounded-tl-sm px-4 py-3 text-sm leading-relaxed">
+              Namaste! I'm the <strong>InTax AI demo assistant</strong>. Click any quick prompt below or type a question about <em>Old vs New Regime</em>, <em>80C Deductions</em>, <em>GST Late Fee</em>, or <em>Form 16</em>.
+            </div>
+          </div>
+        </div>
+
+        <!-- Suggested Quick Prompts -->
+        <div class="px-5 py-3 bg-slate-950/70 border-t border-slate-800 flex flex-wrap gap-2">
+          <button type="button" class="quick-prompt px-3 py-1.5 rounded-full text-xs font-medium bg-slate-800 hover:bg-indigo-600/30 hover:border-indigo-500/50 border border-slate-700 text-slate-200 transition">Old vs New Regime</button>
+          <button type="button" class="quick-prompt px-3 py-1.5 rounded-full text-xs font-medium bg-slate-800 hover:bg-indigo-600/30 hover:border-indigo-500/50 border border-slate-700 text-slate-200 transition">80C Deductions</button>
+          <button type="button" class="quick-prompt px-3 py-1.5 rounded-full text-xs font-medium bg-slate-800 hover:bg-indigo-600/30 hover:border-indigo-500/50 border border-slate-700 text-slate-200 transition">GST Late Fee</button>
+          <button type="button" class="quick-prompt px-3 py-1.5 rounded-full text-xs font-medium bg-slate-800 hover:bg-indigo-600/30 hover:border-indigo-500/50 border border-slate-700 text-slate-200 transition">Upload Form 16 Demo</button>
+        </div>
+
+        <!-- Chat Input -->
+        <form id="chat-form" class="p-4 bg-slate-950 border-t border-slate-800 flex items-center gap-3">
+          <input id="chat-input" type="text" placeholder="Ask a tax question (e.g., How to save tax under 80C?)" class="flex-1 px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white placeholder-slate-500 focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400 outline-none transition" />
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-sm font-bold transition flex items-center gap-1.5 flex-shrink-0">
+            Send
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 12h14M12 5l7 7-7 7" />
+            </svg>
+          </button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. Transparent Demo Status / Roadmap -->
+  <section id="roadmap" class="py-16 lg:py-20 bg-slate-950">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="text-center max-w-2xl mx-auto mb-12">
+        <span class="text-xs font-bold uppercase tracking-wider text-amber-400">Live Status &amp; Roadmap</span>
+        <h2 class="mt-1.5 text-2xl sm:text-3xl font-extrabold text-white tracking-tight">What's Active Right Now</h2>
+        <p class="mt-2 text-sm text-slate-400">Full transparency for early visitors exploring <span class="text-white font-medium">intax.conectout.com</span>.</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <!-- Status 1 -->
+        <div class="bg-slate-900/80 border border-emerald-500/30 rounded-2xl p-6">
+          <div class="flex items-center justify-between mb-4">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-300">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Active
+            </span>
+            <span class="text-xs font-mono text-slate-500">Phase 1</span>
+          </div>
+          <h3 class="text-lg font-bold text-white mb-2">Frontend Ready</h3>
+          <p class="text-xs sm:text-sm text-slate-400 leading-relaxed">
+            Interactive tax estimator, local Form 16 OCR simulator, and mock AI chat interface are live with zero server dependencies.
+          </p>
+        </div>
+
+        <!-- Status 2 -->
+        <div class="bg-slate-900/80 border border-emerald-500/30 rounded-2xl p-6">
+          <div class="flex items-center justify-between mb-4">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-300">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Connected
+            </span>
+            <span class="text-xs font-mono text-slate-500">Phase 2</span>
+          </div>
+          <h3 class="text-lg font-bold text-white mb-2">DNS Live (intax.conectout.com)</h3>
+          <p class="text-xs sm:text-sm text-slate-400 leading-relaxed">
+            Subdomain routing is configured under <span class="text-slate-200 font-medium">conectout.com</span> so you can preview and share the site immediately.
+          </p>
+        </div>
+
+        <!-- Status 3 -->
+        <div class="bg-slate-900/80 border border-amber-500/30 rounded-2xl p-6">
+          <div class="flex items-center justify-between mb-4">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-300">
+              <span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span> Coming Soon
+            </span>
+            <span class="text-xs font-mono text-slate-500">Phase 3</span>
+          </div>
+          <h3 class="text-lg font-bold text-white mb-2">AI Backend Coming Soon</h3>
+          <p class="text-xs sm:text-sm text-slate-400 leading-relaxed">
+            Real PDF parsing, LLM tax advisory API, secure user accounts, and automated ITR/GST e-filing integration are currently in development.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="bg-slate-950 border-t border-slate-800 py-10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+      <div class="flex items-center gap-2.5">
+        <span class="font-extrabold text-white">InTax <span class="text-emerald-400">AI</span></span>
+        <span>•</span>
+        <span>Demo Preview (Frontend Only)</span>
+      </div>
+      <div class="flex items-center gap-5">
+        <a href="#simulator" class="hover:text-slate-300 transition">Simulator</a>
+        <a href="#ai-assistant" class="hover:text-slate-300 transition">AI Chat</a>
+        <a href="https://conectout.com" class="text-emerald-400 hover:text-emerald-300 transition">conectout.com</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Interactive JavaScript (100% Local / No Backend) -->
+  <script>
+    // --- Utility: Toast Notification ---
+    const toast = document.getElementById('toast');
+    const showToast = (title, msg) => {
+      document.getElementById('toast-title').textContent = title;
+      document.getElementById('toast-msg').textContent = msg;
+      toast.classList.remove('hidden');
+      requestAnimationFrame(() => toast.classList.remove('translate-y-4', 'opacity-0'));
+      setTimeout(() => {
+        toast.classList.add('translate-y-4', 'opacity-0');
+        setTimeout(() => toast.classList.add('hidden'), 300);
+      }, 3800);
+    };
+
+    // --- Mobile Menu ---
+    const mobileBtn = document.getElementById('mobile-menu-btn');
+    const mobileMenu = document.getElementById('mobile-menu');
+    mobileBtn.addEventListener('click', () => mobileMenu.classList.toggle('hidden'));
+    mobileMenu.querySelectorAll('a').forEach(a => a.addEventListener('click', () => mobileMenu.classList.add('hidden')));
+
+    // --- Currency Formatter (INR) ---
+    const inr = (n) => '₹' + Math.round(n).toLocaleString('en-IN');
+
+    // --- Tax Simulator State & Logic (FY 2025-26 / AY 2026-27 Demo Slabs) ---
+    const grossInput = document.getElementById('gross-salary');
+    const salarySlider = document.getElementById('salary-slider');
+    const dedInput = document.getElementById('deductions');
+    const dedSlider = document.getElementById('deductions-slider');
+    let mockTdsPaid = 0;
+
+    const calcNewRegime = (gross) => {
+      const taxable = Math.max(0, gross - 75000); // Std deduction ₹75,000
+      if (taxable <= 1200000) return { tax: 0, taxable };
+      let tax = 0;
+      if (taxable > 400000) tax += Math.min(taxable - 400000, 400000) * 0.05;
+      if (taxable > 800000) tax += Math.min(taxable - 800000, 400000) * 0.10;
+      if (taxable > 1200000) tax += Math.min(taxable - 1200000, 400000) * 0.15;
+      if (taxable > 1600000) tax += Math.min(taxable - 1600000, 400000) * 0.20;
+      if (taxable > 2000000) tax += Math.min(taxable - 2000000, 400000) * 0.25;
+      if (taxable > 2400000) tax += (taxable - 2400000) * 0.30;
+      return { tax: tax * 1.04, taxable };
+    };
+
+    const calcOldRegime = (gross, ded) => {
+      const taxable = Math.max(0, gross - 50000 - ded); // Std deduction ₹50,000
+      if (taxable <= 500000) return { tax: 0, taxable };
+      let tax = 0;
+      if (taxable > 250000) tax += Math.min(taxable - 250000, 250000) * 0.05;
+      if (taxable > 500000) tax += Math.min(taxable - 500000, 500000) * 0.20;
+      if (taxable > 1000000) tax += (taxable - 1000000) * 0.30;
+      return { tax: tax * 1.04, taxable };
+    };
+
+    const updateSimulator = () => {
+      const gross = Math.max(0, Number(grossInput.value) || 0);
+      const ded = Math.max(0, Number(dedInput.value) || 0);
+
+      document.getElementById('salary-badge').textContent = inr(gross);
+      document.getElementById('deductions-badge').textContent = inr(ded);
+      document.getElementById('tds-display').textContent = inr(mockTdsPaid);
+
+      const n = calcNewRegime(gross);
+      const o = calcOldRegime(gross, ded);
+
+      document.getElementById('new-tax').textContent = inr(n.tax);
+      document.getElementById('new-taxable').textContent = inr(n.taxable);
+      document.getElementById('old-tax').textContent = inr(o.tax);
+      document.getElementById('old-taxable').textContent = inr(o.taxable);
+
+      const nRate = gross > 0 ? ((n.tax / gross) * 100).toFixed(1) : '0.0';
+      const oRate = gross > 0 ? ((o.tax / gross) * 100).toFixed(1) : '0.0';
+      document.getElementById('new-rate').textContent = `${nRate}%`;
+      document.getElementById('old-rate').textContent = `${oRate}%`;
+
+      const maxTax = Math.max(n.tax, o.tax, 1);
+      document.getElementById('new-bar').style.width = `${Math.round((n.tax / maxTax) * 100)}%`;
+      document.getElementById('old-bar').style.width = `${Math.round((o.tax / maxTax) * 100)}%`;
+
+      const diff = Math.abs(o.tax - n.tax);
+      document.getElementById('savings-val').textContent = inr(diff);
+
+      const newCard = document.getElementById('new-card');
+      const oldCard = document.getElementById('old-card');
+      const newPill = document.getElementById('new-pill');
+      const oldPill = document.getElementById('old-pill');
+      const recHeading = document.getElementById('rec-heading');
+
+      const bestTax = Math.min(n.tax, o.tax);
+      if (n.tax <= o.tax) {
+        newCard.classList.replace('border-slate-800', 'border-emerald-500');
+        oldCard.classList.replace('border-emerald-500', 'border-slate-800');
+        newPill.classList.remove('hidden');
+        oldPill.classList.add('hidden');
+        recHeading.textContent = n.tax === o.tax ? 'Both Regimes Are Equal' : 'New Regime Recommended';
+      } else {
+        oldCard.classList.replace('border-slate-800', 'border-emerald-500');
+        newCard.classList.replace('border-emerald-500', 'border-slate-800');
+        oldPill.classList.remove('hidden');
+        newPill.classList.add('hidden');
+        recHeading.textContent = 'Old Regime Recommended';
+      }
+
+      // Refund / Payable calculation vs mock TDS
+      const refundBanner = document.getElementById('refund-banner');
+      const refundVal = document.getElementById('refund-val');
+      if (mockTdsPaid > 0) {
+        refundBanner.classList.remove('hidden');
+        const net = mockTdsPaid - bestTax;
+        if (net >= 0) {
+          refundVal.textContent = `${inr(net)} Refund`;
+          refundVal.className = 'font-mono font-bold text-sm text-emerald-400';
+        } else {
+          refundVal.textContent = `${inr(Math.abs(net))} Payable`;
+          refundVal.className = 'font-mono font-bold text-sm text-amber-400';
+        }
+      } else {
+        refundBanner.classList.add('hidden');
+      }
+    };
+
+    grossInput.addEventListener('input', () => {
+      salarySlider.value = Math.min(Math.max(Number(grossInput.value) || 300000, 300000), 5000000);
+      updateSimulator();
+    });
+    salarySlider.addEventListener('input', () => {
+      grossInput.value = salarySlider.value;
+      updateSimulator();
+    });
+    dedInput.addEventListener('input', () => {
+      dedSlider.value = Math.min(Math.max(Number(dedInput.value) || 0, 0), 800000);
+      updateSimulator();
+    });
+    dedSlider.addEventListener('input', () => {
+      dedInput.value = dedSlider.value;
+      updateSimulator();
+    });
+
+    document.getElementById('demo-reset-btn').addEventListener('click', () => {
+      grossInput.value = 1400000;
+      salarySlider.value = 1400000;
+      dedInput.value = 200000;
+      dedSlider.value = 200000;
+      mockTdsPaid = 0;
+      document.getElementById('extracted-summary').classList.add('hidden');
+      document.getElementById('scan-status').classList.add('hidden');
+      updateSimulator();
+      showToast('Simulator Reset', 'Default salary & deductions restored.');
+    });
+
+    updateSimulator();
+
+    // --- Simulated Form 16 Scanner ---
+    const dropZone = document.getElementById('drop-zone');
+    const fileInput = document.getElementById('file-input');
+    const sampleBtn = document.getElementById('sample-scan-btn');
+    const scanStatus = document.getElementById('scan-status');
+    const scanBar = document.getElementById('scan-bar');
+    const scanPct = document.getElementById('scan-pct');
+    const scanLabel = document.getElementById('scan-label');
+    const extractedSummary = document.getElementById('extracted-summary');
+
+    const runMockScan = (filename = 'Form16_AY2026-27_Sample.pdf') => {
+      scanStatus.classList.remove('hidden');
+      extractedSummary.classList.add('hidden');
+      scanBar.classList.remove('scan-bar-animate');
+      void scanBar.offsetWidth; // trigger reflow
+      scanBar.classList.add('scan-bar-animate');
+      scanLabel.innerHTML = `<svg class="w-3.5 h-3.5 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"></path></svg> Scanning "${filename}" locally...`;
+
+      let pct = 0;
+      const timer = setInterval(() => {
+        pct = Math.min(pct + 8, 100);
+        scanPct.textContent = `${pct}%`;
+        if (pct >= 100) {
+          clearInterval(timer);
+          scanLabel.textContent = '✓ Scan complete — Auto-populated Tax Simulator';
+          // Apply mock Form 16 extracted values
+          grossInput.value = 1850000;
+          salarySlider.value = 1850000;
+          dedInput.value = 275000;
+          dedSlider.value = 275000;
+          mockTdsPaid = 195000;
+          extractedSummary.classList.remove('hidden');
+          updateSimulator();
+          showToast('Form 16 Scanned (Demo)', 'Salary ₹18.5L, Deductions ₹2.75L & TDS ₹1.95L applied.');
+        }
+      }, 135);
+    };
+
+    dropZone.addEventListener('click', (e) => {
+      if (e.target.id === 'sample-scan-btn') return;
+      fileInput.click();
+    });
+    sampleBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      runMockScan('Form16_Demo_Sample.pdf');
+    });
+    fileInput.addEventListener('change', (e) => {
+      const f = e.target.files[0];
+      if (f) runMockScan(f.name);
+    });
+    ['dragenter', 'dragover'].forEach(evt => {
+      dropZone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropZone.classList.add('border-emerald-400', 'bg-slate-900/90');
+      });
+    });
+    ['dragleave', 'drop'].forEach(evt => {
+      dropZone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropZone.classList.remove('border-emerald-400', 'bg-slate-900/90');
+      });
+    });
+    dropZone.addEventListener('drop', (e) => {
+      const f = e.dataTransfer.files[0];
+      runMockScan(f ? f.name : 'Uploaded_Form16.pdf');
+    });
+
+    // --- Dummy AI Chat Engine (Local JS Keyword Matching + Typing Animation) ---
+    const chatMessages = document.getElementById('chat-messages');
+    const chatForm = document.getElementById('chat-form');
+    const chatInput = document.getElementById('chat-input');
+
+    const getMockAiReply = (query) => {
+      const q = query.toLowerCase();
+      if (q.includes('old') && q.includes('new') || q.includes('regime')) {
+        return `<strong>Old vs. New Tax Regime (Quick Guide):</strong><br/>• <strong>New Regime</strong> is default, has lower slab rates, a ₹75,000 standard deduction, and zero tax up to ₹12L taxable income.<br/>• <strong>Old Regime</strong> usually wins only if you claim high deductions (HRA + 80C + 80D + Home Loan Interest).<br/>Try adjusting the sliders in the <em>Tax Simulator</em> above to compare your exact numbers!`;
+      }
+      if (q.includes('80c') || q.includes('deduction')) {
+        return `<strong>Section 80C Deductions (Old Regime):</strong><br/>You can claim up to <strong>₹1,50,000/year</strong> via ELSS mutual funds, PPF, EPF, Life Insurance premiums, 5-year tax-saver FDs, or Home Loan principal repayment. You can also claim extra under <strong>80CCD(1B) (NPS ₹50k)</strong> and <strong>80D (Health Insurance)</strong>.`;
+      }
+      if (q.includes('gst') || q.includes('late fee')) {
+        return `<strong>GST Late Fee Rules (Demo Summary):</strong><br/>• For regular GSTR-1 / GSTR-3B returns: typically <strong>₹50/day</strong> (₹25 CGST + ₹25 SGST), or <strong>₹20/day</strong> for Nil returns.<br/>• Interest on unpaid tax is generally <strong>18% p.a.</strong> calculated from the due date until payment.`;
+      }
+      if (q.includes('form 16') || q.includes('upload') || q.includes('scan')) {
+        return `To test our simulated scanner, scroll up to the <strong>Form 16 Scanner</strong> box and click <em>"Use Sample Form 16"</em> (or drop any PDF/image). It runs locally in your browser and auto-fills ₹18.5L salary, ₹2.75L deductions, and ₹1.95L TDS into the calculator!`;
+      }
+      if (q.includes('hello') || q.includes('hi') || q.includes('namaste')) {
+        return `Namaste! I'm your local <strong>InTax AI demo assistant</strong>. Ask me about <em>Old vs New Regime</em>, <em>80C Deductions</em>, <em>GST Late Fee</em>, or <em>Form 16</em>.`;
+      }
+      return `Great question! Because this is a <strong>frontend-only demo</strong> (backend AI coming soon), I match common tax keywords locally. Try asking about:<br/>• <em>"Old vs New Regime"</em><br/>• <em>"80C Deductions"</em><br/>• <em>"GST Late Fee"</em><br/>• <em>"Upload Form 16 Demo"</em>`;
+    };
+
+    const appendUserBubble = (text) => {
+      const wrap = document.createElement('div');
+      wrap.className = 'flex justify-end';
+      const bubble = document.createElement('div');
+      bubble.className = 'max-w-[82%] bg-emerald-500/20 border border-emerald-500/40 text-emerald-50 rounded-2xl rounded-tr-sm px-4 py-2.5 text-sm';
+      bubble.textContent = text;
+      wrap.appendChild(bubble);
+      chatMessages.appendChild(wrap);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    };
+
+    const appendBotTyping = () => {
+      const wrap = document.createElement('div');
+      wrap.id = 'typing-indicator';
+      wrap.className = 'flex items-start gap-3';
+      wrap.innerHTML = `
+        <div class="w-7 h-7 rounded-full bg-indigo-600/30 border border-indigo-500/40 text-indigo-300 flex items-center justify-center text-[11px] font-bold flex-shrink-0">AI</div>
+        <div class="bg-slate-800/90 border border-slate-700/80 rounded-2xl rounded-tl-sm px-4 py-3 flex items-center gap-1.5">
+          <span class="w-1.5 h-1.5 rounded-full bg-slate-300 typing-dot"></span>
+          <span class="w-1.5 h-1.5 rounded-full bg-slate-300 typing-dot"></span>
+          <span class="w-1.5 h-1.5 rounded-full bg-slate-300 typing-dot"></span>
+        </div>`;
+      chatMessages.appendChild(wrap);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+      return wrap;
+    };
+
+    const sendChatMessage = (text) => {
+      const trimmed = text.trim();
+      if (!trimmed) return;
+      appendUserBubble(trimmed);
+      chatInput.value = '';
+      const indicator = appendBotTyping();
+
+      setTimeout(() => {
+        indicator.remove();
+        const wrap = document.createElement('div');
+        wrap.className = 'flex items-start gap-3 max-w-[88%]';
+        wrap.innerHTML = `
+          <div class="w-7 h-7 rounded-full bg-indigo-600/30 border border-indigo-500/40 text-indigo-300 flex items-center justify-center text-[11px] font-bold flex-shrink-0">AI</div>
+          <div class="bg-slate-800/90 border border-slate-700/80 text-slate-100 rounded-2xl rounded-tl-sm px-4 py-3 text-sm leading-relaxed">${getMockAiReply(trimmed)}</div>`;
+        chatMessages.appendChild(wrap);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+      }, 650);
+    };
+
+    chatForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      sendChatMessage(chatInput.value);
+    });
+
+    document.querySelectorAll('.quick-prompt').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const prompt = btn.textContent.trim();
+        sendChatMessage(prompt);
+        if (prompt === 'Upload Form 16 Demo') {
+          document.getElementById('simulator').scrollIntoView({ behavior: 'smooth' });
+          setTimeout(() => runMockScan('Form16_Demo_Sample.pdf'), 500);
+        }
+      });
+    });
+
+    document.getElementById('clear-chat-btn').addEventListener('click', () => {
+      chatMessages.innerHTML = `
+        <div class="flex items-start gap-3 max-w-[88%]">
+          <div class="w-7 h-7 rounded-full bg-indigo-600/30 border border-indigo-500/40 text-indigo-300 flex items-center justify-center text-[11px] font-bold flex-shrink-0">AI</div>
+          <div class="bg-slate-800/90 border border-slate-700/80 text-slate-100 rounded-2xl rounded-tl-sm px-4 py-3 text-sm leading-relaxed">
+            Chat cleared! Ask me anything about <em>Old vs New Regime</em>, <em>80C Deductions</em>, <em>GST Late Fee</em>, or <em>Form 16</em>.
+          </div>
+        </div>`;
+    });
+  </script>
+</body>
+</html>
